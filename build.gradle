@@ -1,0 +1,208 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'org.parchmentmc.librarian.forgegradle' version '1.+'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+// Mojang 在 1.18+ 版本中向终端用户发布了 Java 17，所以你的模组应该针对 Java 17。
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+minecraft {
+    // 映射可以随时更改，且格式必须如下。
+    // Channel:   Version:
+    // official   MCVersion             Official field/method names from Mojang mapping files
+    // parchment  YYYY.MM.DD-MCVersion  Open community-sourced parameter names and javadocs layered on top of official
+    //
+    // 使用“官方”或“羊皮纸”映射时，您必须了解Mojang的许可。
+    // 更多信息请见此处：https://github.com/MinecraftForge/MCPConfig/blob/master/Mojang.md
+    //
+    // Parchment是由ParchmentMC维护的一个非官方项目，独立于MinecraftForge
+    // 使用它们的映射还需要额外设置：https://parchmentmc.org/docs/getting-started
+    //
+    // 使用非默认映射需自行承担风险。它们不一定总是有效。
+    // 只需在更改映射以更新工作区后，重新运行你的设置任务即可。
+    mappings channel: mapping_channel, version: mapping_version
+
+    // 当该属性成立时，所有 Eclipse/IntelliJ IDEA 运行配置都会在启动游戏前执行该运行配置的“prepareX”任务。
+    // 在大多数情况下，不需要启用。
+    // enableEclipsePrepareRuns = true
+    // enableIdeaPrepareRuns = true
+
+    // 该属性允许在启动游戏前配置 Gradle 的 ProcessResources 任务在 IDE 输出位置运行。
+    // 该模板必须设置为true，模板才能正常工作。
+    // See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
+    copyIdeResources = true
+
+    // 当设置为 true 时，此属性会将所有声明的运行配置的文件夹名称添加到生成的 IDE 运行配置中。
+    // 可以使用 "folderName" 属性在运行配置上设置文件夹名称。
+    // 默认情况下，运行配置的文件夹名称是包含它的 Gradle 项目的名称。
+    // generateRunFolders = true
+
+    // 此属性启用访问转换器以在开发中使用。
+    // 它们将应用于 Minecraft 构件。
+    // 访问转换器文件可以位于项目中的任何位置。
+    // 但是，它必须位于最终模组 jar 包的 "META-INF/accesstransformer.cfg" 位置才能被 Forge 加载。
+    // 这个默认位置是一个最佳实践，可以自动将文件放在最终 jar 包的正确位置。
+    // 更多信息请见：https://docs.minecraftforge.net/en/latest/advanced/accesstransformers/
+    // accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+
+    // 默认运行配置。
+    // 这些可以根据需要进行调整、删除或复制。
+    runs {
+        // 适用于下面所有的运行配置
+        configureEach {
+            workingDirectory project.file('run')
+
+            // 用户开发环境推荐的日志数据
+            // 标记可以根据需要添加或删除，用逗号分隔。
+            // "SCAN": 用于模组扫描。
+            // "REGISTRIES": 用于注册表事件触发。
+            // "REGISTRYDUMP": 用于获取所有注册表的内容。
+            property 'forge.logging.markers', 'REGISTRIES'
+
+            // 控制台推荐的日志级别
+            // 你可以在这里设置各种级别。
+            // 请阅读：https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
+            property 'forge.logging.console.level', 'debug'
+
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {
+            // 要加载游戏测试的命名空间的逗号分隔列表。空 = 所有命名空间。
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+
+        server {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
+        }
+
+        // 此运行配置启动 GameTestServer 并运行所有已注册的游戏测试，然后退出。
+        // 默认情况下，当没有提供游戏测试时，服务器会崩溃。
+        // 游戏测试系统也默认为其他运行配置在 /test 命令下启用。
+        gameTestServer {
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+
+        data {
+            // 覆盖上面 configureEach 中设置的 workingDirectory 的示例
+            workingDirectory project.file('run-data')
+
+            // 指定用于数据生成的模组 ID、输出结果资源的位置以及查找现有资源的位置。
+            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+        }
+    }
+}
+
+// 包含由数据生成器生成的资源。
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+repositories {
+    // 在这里放置依赖项的仓库
+    // ForgeGradle 会自动为你添加 Forge maven 和 Maven Central
+
+    // 如果你在 ./libs 中有模组 jar 依赖项，你可以像这样将它们声明为仓库。
+    // 参见 https://docs.gradle.org/current/userguide/declaring_repositories.html#sub:flat_dir_resolver
+    // flatDir {
+    //     dir 'libs'
+    // }
+}
+
+dependencies {
+    // 指定要使用的 Minecraft 版本。
+    // 可以提供任何构件，只要它有 "userdev" 分类器构件并且是兼容的补丁构件。
+    // "userdev" 分类器将由 ForgeGradle 请求和设置。
+    // 如果组 ID 是 "net.minecraft" 且构件 ID 是 ["client", "server", "joined"] 之一，
+    // 则会进行特殊处理，以允许在不使用外部仓库的情况下设置原版依赖项。
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // 带 JEI 的示例模组依赖 - 使用 fg.deobf() 确保依赖项被重新映射到你的开发映射
+    // JEI API 被声明为编译时使用，而完整的 JEI 构件在运行时使用
+    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-common-api:${jei_version}")
+    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-forge-api:${jei_version}")
+    // runtimeOnly fg.deobf("mezz.jei:jei-${mc_version}-forge:${jei_version}")
+
+    // 使用来自 ./libs 的模组 jar 和 flat dir 仓库的示例模组依赖
+    // 这映射到 ./libs/coolmod-${mc_version}-${coolmod_version}.jar
+    // 搜索时会忽略组 ID —— 在这种情况下，它是 "blank"
+    // implementation fg.deobf("blank:coolmod-${mc_version}:${coolmod_version}")
+
+    // 更多信息：
+    // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
+    // http://www.gradle.org/docs/current/userguide/dependency_management.html
+}
+
+// 此代码块扩展指定资源目标中所有声明的替换属性。
+// 缺少属性将导致错误。属性使用 ${} Groovy 表示法进行扩展。
+// 当启用 "copyIdeResources" 时，这也会在 IDE 环境中游戏启动前运行。
+// 参见 https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+            forge_version: forge_version, forge_version_range: forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+            mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+// 如何将属性放入清单中以供运行时读取的示例。
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+                'Specification-Title'     : mod_id,
+                'Specification-Vendor'    : mod_authors,
+                'Specification-Version'   : '1', // 我们是我们自己的版本 1
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : mod_authors,
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+
+    // 这是重新混淆你的 jar 文件的首选方法
+    finalizedBy 'reobfJar'
+}
+
+// 但是，如果你在多项目构建中，开发时需要未混淆的 jar 文件，所以你可以通过以下方式将混淆延迟到发布时：
+// tasks.named('publish').configure {
+//     dependsOn 'reobfJar'
+// }
+
+// 允许使用 maven-publish 插件发布的示例配置
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            artifact jar
+        }
+    }
+    repositories {
+        maven {
+            url "file://${project.projectDir}/mcmodsrepo"
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8' // 使用 UTF-8 字符集进行 Java 编译
+}
