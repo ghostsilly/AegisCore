@@ -1,7 +1,10 @@
 package com.ghost.aegidcore;
 
+import com.ghost.aegidcore.item.ModItems;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
@@ -32,7 +35,8 @@ public class AegisCoreMod {
         // 注册 commonSetup 方法进行 modloading
         modEventBus.addListener(this::commonSetup);
 
-
+        // 注册物品
+        ModItems.register(modEventBus);
 
         // 注册参加我们感兴趣的服务器及其他游戏活动
         MinecraftForge.EVENT_BUS.register(this);
@@ -59,7 +63,11 @@ public class AegisCoreMod {
 
     // 将示例块项添加到构建块标签页中
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
-
+        if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
+            event.accept(ModItems.ICE_ETHER);
+            event.accept(ModItems.RAW_ICE_ETHER);
+            event.accept(ModItems.CARDBOARD);
+        }
     }
 
     // 你可以使用 SubscribeEvent，让事件总线发现调用的方法
